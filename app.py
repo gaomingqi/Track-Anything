@@ -5,6 +5,7 @@ import cv2
 import numpy as np
 import os
 import sys
+import math
 sys.path.append(sys.path[0]+"/tracker")
 sys.path.append(sys.path[0]+"/tracker/model")
 from track_anything import TrackingAnything
@@ -345,9 +346,18 @@ def generate_video_from_frames(frames, output_path, fps=30):
     
     # video.release()
     frames = torch.from_numpy(np.asarray(frames))
-    if not os.path.exists(os.path.dirname(output_path)):
-        os.makedirs(os.path.dirname(output_path))
-    torchvision.io.write_video(output_path, frames, fps=fps, video_codec="libx264")
+    output_dir = os.path.dirname(output_path)
+    if output_dir and not os.path.exists(output_dir):
+        os.makedirs(output_dir, exist_ok=True)
+    write_fps = 30
+    if not isinstance(fps, bool):
+        try:
+            fps_val = float(fps)
+        except (TypeError, ValueError):
+            fps_val = 0.0
+        if math.isfinite(fps_val) and fps_val > 0:
+            write_fps = max(1, int(round(fps_val)))
+    torchvision.io.write_video(output_path, frames, fps=write_fps, video_codec="libx264")
     return output_path
 
 
