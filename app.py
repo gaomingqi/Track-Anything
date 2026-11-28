@@ -218,12 +218,28 @@ def remove_multi_mask(interactive_state, mask_dropdown):
     return interactive_state, gr.update(choices=[],value=[]), operation_log
 
 def show_mask(video_state, interactive_state, mask_dropdown):
-    mask_dropdown.sort()
-    select_frame = video_state["origin_images"][video_state["select_frame_number"]]
+    origin_images = video_state.get("origin_images") if isinstance(video_state, dict) else None
+    select_idx = video_state.get("select_frame_number", 0) if isinstance(video_state, dict) else 0
+    if (
+        origin_images is None
+        or len(origin_images) == 0
+        or not isinstance(select_idx, int)
+        or isinstance(select_idx, bool)
+        or not (0 <= select_idx < len(origin_images))
+    ):
+        operation_log = [
+            ("", ""),
+            ("Please upload a video and get video info first.", "Normal"),
+        ]
+        return None, operation_log
+    mask_dropdown = sorted(mask_dropdown or [])
+    select_frame = origin_images[select_idx]
+    masks = (interactive_state or {}).get("multi_mask", {}).get("masks") or []
     for i in range(len(mask_dropdown)):
         mask_number = int(mask_dropdown[i].split("_")[1]) - 1
-        mask = interactive_state["multi_mask"]["masks"][mask_number]
-        select_frame = mask_painter(select_frame, mask.astype('uint8'), mask_color=mask_number+2)
+        if 0 <= mask_number < len(masks):
+            mask = masks[mask_number]
+            select_frame = mask_painter(select_frame, mask.astype('uint8'), mask_color=mask_number+2)
     
     operation_log = [("",""), ("Select {} for tracking or inpainting".format(mask_dropdown),"Normal")]
     return select_frame, operation_log
